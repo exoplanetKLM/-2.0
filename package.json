@@ -1,0 +1,17 @@
+{
+  "name": "yan-shuang-ying-3d",
+  "version": "2.0.0",
+  "private": true,
+  "description": "燕双鹰 2.0 —— 3D 球笼对决：玩家在球壳内，两名 AI 在球壳外",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "build": "node tools/build-standalone.js",
+    "smoke": "node tools/smoke.js",
+    "check": "node tools/browsercheck.js"
+  }
+}

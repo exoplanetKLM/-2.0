@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>燕双鹰 2.0 · 3D 球笼对决</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- 看门狗：file:// 打开时 ES 模块会被 CORS 拦掉，页面一片空白且报错不显眼 -->
+<script>
+(function () {
+  if (location.protocol === 'file:') {
+    document.documentElement.innerHTML =
+      '<body style="background:#05070f;color:#e8eefc;font-family:sans-serif;padding:48px;text-align:center">' +
+      '<h1 style="color:#ff6b57">请通过服务器打开</h1>' +
+      '<p style="font-size:18px;line-height:1.9">' +
+      '浏览器不允许用 <b>双击打开文件</b> 的方式运行 3D 游戏。<br><br>' +
+      '请先在项目目录里运行：<br>' +
+      '<code style="background:#1b2333;padding:10px 18px;border-radius:8px;display:inline-block;margin:14px;font-size:20px">npm start</code><br>' +
+      '然后浏览器访问 <b style="color:#4FC3F7">http://localhost:3100</b>' +
+      '</p></body>';
+    return;
+  }
+  window.__ysy2Booted = false;
+  setTimeout(function () {
+    if (window.__ysy2Booted) return;
+    var el = document.getElementById('bootError');
+    if (el) el.style.display = 'block';
+  }, 4000);
+})();
+</script>
+
+<div id="bootError" class="boot-error">
+  <h2>游戏没能启动</h2>
+  <p>请打开浏览器控制台（按 F12）查看具体错误，然后刷新页面重试。</p>
+  <p class="boot-error-sub">2.0 需要支持 WebGL2 的现代浏览器（Edge / Chrome / Firefox）。</p>
+</div>
+
+<div id="stage">
+  <canvas id="game"></canvas>
+  <canvas id="hud"></canvas>
+
+  <div id="overlay">
+
+    <!-- ── 主菜单 ───────────────────────────────────────────── -->
+    <section class="screen active" data-screen="menu">
+      <div class="panel menu-panel">
+        <p class="eyebrow">YAN SHUANG YING · 3D</p>
+        <h1 class="logo"><span class="logo-swallow">燕</span><span class="logo-mid">双</span><span class="logo-eagle">鹰</span><span class="logo-ver">2.0</span></h1>
+        <p class="tagline">球壳之内，一人对两禽</p>
+
+        <div class="field">
+          <label>你要操控</label>
+          <div class="choices role-choices" data-choice="role">
+            <button class="chip role-chip active" data-value="swallow">
+              <span class="dot dot-swallow"></span>
+              <span class="role-chip-text"><b>燕子</b><small>10 血 · 高机动 · 高射速</small></span>
+            </button>
+            <button class="chip role-chip" data-value="eagle">
+              <span class="dot dot-eagle"></span>
+              <span class="role-chip-text"><b>老鹰</b><small>20 血 · 重装 · 高伤害</small></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>电脑难度</label>
+          <div class="choices" data-choice="difficulty">
+            <button class="chip" data-value="easy">简单</button>
+            <button class="chip active" data-value="normal">普通</button>
+            <button class="chip" data-value="hard">困难</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>瞄准方式</label>
+          <div class="choices" data-choice="aim">
+            <button class="chip active" data-value="free">自由锁定</button>
+            <button class="chip" data-value="lock">自动锁定</button>
+          </div>
+          <p class="choice-note" id="aimHint">自由锁定：能量球沿准星水平方向直射，不会自动追踪；需要自己左右转向瞄准</p>
+        </div>
+
+        <p class="enemy-hint" id="enemyHint">球壳外会出现 <b class="accent-red">2 只老鹰</b></p>
+
+        <div class="panel-actions">
+          <button class="btn btn-ghost" data-go="help">操作说明</button>
+          <button class="btn btn-primary" id="btnStart">开始对战</button>
+        </div>
+        <p class="footnote">1v2 · 移速/球速 ×1.5 · 老鹰体型 2/3 · AI 已削弱</p>
+      </div>
+    </section>
+
+    <!-- ── 操作说明 ─────────────────────────────────────────── -->
+    <section class="screen" data-screen="help">
+      <div class="panel help-panel">
+        <h2>操作说明</h2>
+        <table class="help-table">
+          <tbody>
+            <tr><td>移动</td><td><b>W A S D</b>（只在同一水平面内，相对视角朝向）</td></tr>
+            <tr><td>视角</td><td><b>鼠标左右</b>（上下不控制视角；点击画面进入指针锁定）</td></tr>
+            <tr><td>瞄准方式</td><td>主菜单选择 <b>自由锁定（默认）</b> / <b>自动锁定</b></td></tr>
+            <tr><td>开火</td><td><b>鼠标左键</b> 或 <b>J</b></td></tr>
+            <tr><td>护盾</td><td><b>鼠标右键</b> 或 <b>K</b></td></tr>
+            <tr><td>切换锁定目标</td><td><b>Tab</b>（仅自动锁定模式）</td></tr>
+            <tr><td>暂停 / 释放鼠标</td><td><b>Esc</b></td></tr>
+            <tr><td>静音</td><td><b>M</b> 或右下角 ♪</td></tr>
+          </tbody>
+        </table>
+        <div class="help-rules">
+          <p><b>所有角色都在同一水平面内移动</b>：你在<b class="accent-blue">球壳内圆</b>，两个 AI 在外面的<b class="accent-red">环形带</b>。身体不能越过边界，<b>能量球可以双向穿过球壳</b>。</p>
+          <p><b>自由锁定（默认）</b>：能量球沿准星的水平方向直射，不会自动追踪，需要自己左右转向瞄准。<br><b>自动锁定（可选）</b>：能量球自动飞向锁定目标（默认敌1，Tab 可切换）。</p>
+          <p><b>子弹颜色按阵营区分</b>：<b class="accent-cyan">青色是你的</b>，<b class="accent-orange">橙色是 AI 的</b>，与选择燕子 / 老鹰无关。</p>
+          <p>能量球不会追踪——站桩必挨打，移动可以躲开。</p>
+          <p><b>燕子</b>：10 血 · 伤害 1 · 2.25 发/秒 · 移速 585 · 护盾 3 层</p>
+          <p><b>老鹰</b>：20 血 · 伤害 2 · 1.5 发/秒 · 移速 390 · 护盾 5 层</p>
+          <p><b>球速</b>：燕子 1350 · 老鹰 960（均为 1.0 的 1.5 倍）；<b>老鹰碰撞半径</b> 20，是燕子的 2 倍；模型整体缩到 2/3。</p>
+          <p>每局 <b>2 分钟</b>。时间到时先比血量百分比，再比护盾总层数。击落全部两只 AI 即获胜。</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" data-go="menu">返回</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 暂停 ─────────────────────────────────────────────── -->
+    <section class="screen" data-screen="pause">
+      <div class="panel pause-panel">
+        <h2>已暂停</h2>
+        <p class="hint">鼠标已释放。继续游戏会自动重新锁定鼠标。</p>
+        <div class="panel-actions column">
+          <button class="btn btn-primary" id="btnResume">继续游戏</button>
+          <button class="btn btn-ghost" id="btnRestartPause">重新开始</button>
+          <button class="btn btn-ghost" id="btnMenuPause">返回主菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 结算 ─────────────────────────────────────────────── -->
+    <section class="screen" data-screen="result">
+      <div class="panel result-panel">
+        <div class="result-icon" id="resultIcon"></div>
+        <h2 class="result-title" id="resultTitle">对战结束</h2>
+        <p class="result-reason" id="resultReason"></p>
+        <div class="result-stats" id="resultStats"></div>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="btnMenuResult">返回菜单</button>
+          <button class="btn btn-primary" id="btnRematch">再来一局</button>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /overlay -->
+
+  <div id="lockHint" class="lock-hint" hidden>
+    <b>点击画面锁定鼠标</b>
+    <span>WASD 水平移动 · 鼠标左右视角 · 左键开火 · 右键护盾 · Tab 切目标（自动锁定）</span>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <button id="btnMute" class="corner-btn mute-btn" title="静音开关 (M)">♪</button>
+  <button id="btnPause" class="corner-btn pause-btn" title="暂停 (Esc)" hidden>Ⅱ</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three.module.js"
+  }
+}
+</script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
